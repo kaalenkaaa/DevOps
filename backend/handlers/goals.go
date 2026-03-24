@@ -57,7 +57,6 @@ func AddGoalSecure(c *gin.Context) {
 		return
 	}
 
-	// ✅ SAFE: parameterized query
 	query := "INSERT INTO goals (name, target_percentage) VALUES (?, ?)"
 
 	if _, err := database.SQLDB.Exec(query, goal.Name, goal.TargetPercentage); err != nil {
