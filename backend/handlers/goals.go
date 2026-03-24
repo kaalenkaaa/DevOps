@@ -3,6 +3,7 @@ package handlers
 import (
 	"backend/database"
 	"backend/models"
+	"database/sql"
 	"log"
 	"net/http"
 	"strconv"
@@ -57,11 +58,10 @@ func AddGoalSecure(c *gin.Context) {
 		return
 	}
 
-	query := "INSERT INTO goals (name, target_percentage) VALUES (?, ?)"
+	query := "INSERT INTO goals (name, target_percentage) VALUES (@p1, @p2)"
 
-	if _, err := database.SQLDB.Exec(query, goal.Name, goal.TargetPercentage); err != nil {
-		c.JSON(http.StatusInternalServerError,
-			models.NewErrorResponse("Database error"))
+	if _, err := database.SQLDB.Exec(query, sql.Named("p1", goal.Name), sql.Named("p2", goal.TargetPercentage)); err != nil {
+		c.JSON(http.StatusInternalServerError, models.NewErrorResponse("Database error"))
 		return
 	}
 

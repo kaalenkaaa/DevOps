@@ -1,0 +1,9 @@
+  seed:
+    build: ./seed-application
+    container_name: seed-app
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8000
+      SEED_FILE: data.json
+    restart: "no"

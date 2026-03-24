@@ -1,24 +1,8 @@
-####!/usr/bin/env bash
-###
-#### Your code here
-###
-###API_URL=${API_URL:-http://localhost:8000/api/goals}
-###FILE=$1
-###
-###MMV="goals.mmv"
-###MMD="goals.mmd"
-###
-###if [ -z "$FILE" ]; then
-###
-###  echo "reached 1"
-###
-##
-###!/bin/bash
-##
-###!/bin/bash
-##
-### Configurable URL (env variable)
-source ../.env
+#!/usr/bin/env bash
+
+if [ -f ../.env ]; then
+  source ../.env
+fi
 
 
 # Input files (passed as arguments)
@@ -72,16 +56,32 @@ do
     continue
   fi
 
+  if echo "$name" | grep -Eq '^[[:space:]]*[0-9]+%[[:space:]]*$'; then
+    echo "Skipping $e (goal looks like percentage, likely invalid source data)"
+    continue
+  fi
+
   # Build JSON
   json="{\"name\":\"$name\",\"targetPercentage\":$target}"
 
   echo "Sending: $json"
 
   # Send request
-  response=$(curl -s -o /dev/null -w "%{http_code}" \
+  # Send request and capture both body + status
+  response=$(curl -s -w "\n%{http_code}" \
     -X POST "$API_URL" \
     -H "Content-Type: application/json" \
     -d "$json")
+
+  response_code=$(printf "%s" "$response" | tail -n1)
+  response_body=$(printf "%s" "$response" | sed '$d')
+
+  if [ "$response_code" != "201" ]; then
+    echo "Failed to insert $e (HTTP $response_code)"
+    echo "Response body: $response_body"
+  else
+    echo "Inserted $e successfully"
+  fi
 
   # Basic error handling
   if [ "$response" -ne 201 ]; then
