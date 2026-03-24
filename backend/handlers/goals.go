@@ -3,10 +3,11 @@ package handlers
 import (
 	"backend/database"
 	"backend/models"
-	"github.com/gin-gonic/gin"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/gin-gonic/gin"
 )
 
 // GET /api/goals
@@ -19,12 +20,12 @@ func GetGoals(c *gin.Context) {
 			models.NewErrorResponse("Unknown server error while fetching goals"))
 		return
 	}
-
 	c.JSON(http.StatusOK, goals)
 }
 
+// AddGoalInsecure wrong
 // POST /api/goals
-func AddOldGoalInsecure(c *gin.Context) {
+func AddGoalInsecure(c *gin.Context) {
 	var goal models.Goal
 
 	// Try to bind the JSON body to the Goal struct
@@ -46,11 +47,11 @@ func AddOldGoalInsecure(c *gin.Context) {
 	c.JSON(http.StatusCreated, goal)
 }
 
+// fixed
 // POST /api/goals
 func AddGoalSecure(c *gin.Context) {
 	var goal models.Goal
 
-	// Try to bind the JSON body to the Goal struct
 	if err := c.ShouldBindJSON(&goal); err != nil {
 		c.JSON(http.StatusBadRequest, models.NewErrorResponse("Invalid JSON"))
 		return
@@ -59,7 +60,8 @@ func AddGoalSecure(c *gin.Context) {
 	query := "INSERT INTO goals (name, target_percentage) VALUES (?, ?)"
 
 	if _, err := database.SQLDB.Exec(query, goal.Name, goal.TargetPercentage); err != nil {
-		c.JSON(http.StatusInternalServerError, models.NewErrorResponse("Database error"))
+		c.JSON(http.StatusInternalServerError,
+			models.NewErrorResponse("Database error"))
 		return
 	}
 
