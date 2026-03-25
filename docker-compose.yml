@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mssql-db
+    environment:
+      SA_PASSWORD: "YourStrong!Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+
+  backend:
+    build: ./backend
+    container_name: backend-app
+    depends_on:
+      - db
+    environment:
+      DB_TYPE: mssql
+      DB_CONNECTION: "sqlserver://sa:YourStrong!Passw0rd@db:1433?database=master"
+      SERVER_PORT: 8000
+      GIN_MODE: release
+    ports:
+      - "8000:8000"
+    restart: always
+
+  frontend:
+    build: ./frontend
+    container_name: frontend-app
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  seed:
+    build: ./seed-application
+    container_name: seed-app
+    depends_on:
+      - backend
+    environment:
+      API_URL: http://backend:8000/api/goals
+    restart: "no"
+
+volumes:
+  mssql_data:

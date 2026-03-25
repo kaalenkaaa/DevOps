@@ -1,0 +1,9 @@
+backend
+app.db
+.git
+.gitignore
+.idea
+.vscode
+tests
+coverage.out
+coverage.html
