@@ -18,7 +18,7 @@ func setupRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.Default()
 	r.GET("/api/goals", handlers.GetGoals)
-	r.POST("/api/goals", handlers.AddGoalInsecure)
+	r.POST("/api/goals", handlers.AddGoal)
 	return r
 }
 
