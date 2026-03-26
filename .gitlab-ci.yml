@@ -125,11 +125,11 @@ frontend:test:
   script:
     - npm run test -- --watch=false --browsers=ChromeHeadlessCI --code-coverage
     - mkdir -p ../frontend-pages
-    - cp -r test-report/* ../frontend-pages/
+    - cp unit-tests.html ../frontend-pages/index.html
   artifacts:
     paths:
       - frontend-pages/
-      - frontend/test-report/
+      - frontend/unit-tests.html
       - frontend/coverage/
     expire_in: 1 week
 

@@ -14,9 +14,9 @@ module.exports = function (config) {
     client: {
       clearContext: false
     },
-    reporters: ['progress', 'html'],
+    reporters: ['progress', 'html', 'coverage'],
     htmlReporter: {
-      outputFile: 'tests/units.html',
+      outputFile: 'unit-tests.html',
       pageTitle: 'Unit Tests',
       subPageTitle: 'Angular Component Tests',
       groupSuites: true,
