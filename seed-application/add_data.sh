@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-if [ -f ../.env ]; then
+if [ -z "$API_URL" ] && [ -f ../.env ]; then
   source ../.env
 fi
 
