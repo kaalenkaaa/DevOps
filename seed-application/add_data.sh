@@ -1,6 +1,7 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
 if [ -z "$API_URL" ] && [ -f ../.env ]; then
+  # shellcheck disable=SC3046
   source ../.env
 fi
 
