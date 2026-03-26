@@ -123,13 +123,28 @@ frontend:test:
     - cd frontend
     - npm ci --cache ../.cache/npm --prefer-offline
   script:
-    - npm run test -- --watch=false --browsers=ChromeHeadlessCI --code-coverage
+    - npm run test -- --watch=false --browsers=ChromeHeadlessCI --code-coverage | tee test-output.txt
     - mkdir -p ../frontend-pages
-    - cp unit-tests.html ../frontend-pages/index.html
+    - |
+      TOTAL_LINE=$(grep "TOTAL:" test-output.txt | tail -n 1 || true)
+      cat > ../frontend-pages/index.html <<EOF
+      <!doctype html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Frontend Test Report</title>
+      </head>
+      <body>
+        <h1>Frontend Test Report</h1>
+        <p>${TOTAL_LINE}</p>
+        <p><a href="../backend-coverage/">Backend coverage</a></p>
+      </body>
+      </html>
+      EOF
   artifacts:
     paths:
       - frontend-pages/
-      - frontend/unit-tests.html
+      - frontend/test-output.txt
       - frontend/coverage/
     expire_in: 1 week
 
