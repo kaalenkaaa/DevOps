@@ -1,0 +1,4 @@
+- what structure would you like to see in `.gitlab-ci.yml`? 
+- do we need to create a separate dockerfile for database, or we can do both in backend?
+- can you give us a feedback about our doc?
+- what is the difference between md doc and doc which must be less than 1800 words?

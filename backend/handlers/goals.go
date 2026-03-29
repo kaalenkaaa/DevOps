@@ -4,11 +4,8 @@ import (
 	"backend/database"
 	"backend/models"
 	"database/sql"
-	"log"
-	"net/http"
-	"strconv"
-
 	"github.com/gin-gonic/gin"
+	"net/http"
 )
 
 // GET /api/goals
@@ -24,33 +21,33 @@ func GetGoals(c *gin.Context) {
 	c.JSON(http.StatusOK, goals)
 }
 
-// AddGoalInsecure wrong
-// POST /api/goals
-func AddGoalInsecure(c *gin.Context) {
-	var goal models.Goal
+// Insecure wrong
 
-	// Try to bind the JSON body to the Goal struct
-	if err := c.ShouldBindJSON(&goal); err != nil {
-		c.JSON(http.StatusBadRequest, models.NewErrorResponse("Invalid JSON"))
-		return
-	}
+//func AddGoal(c *gin.Context) {
+//	var goal models.Goal
+//
+//	// Try to bind the JSON body to the Goal struct
+//	if err := c.ShouldBindJSON(&goal); err != nil {
+//		c.JSON(http.StatusBadRequest, models.NewErrorResponse("Invalid JSON"))
+//		return
+//	}
+//
+//	// INTENTIONAL VULNERABILITY: raw SQL string concatenation. THIS IS SOMETHING YOU HAVE TO FIX!!!
+//	query := "INSERT INTO goals (name, target_percentage) VALUES ('" +
+//		goal.Name + "', " + strconv.Itoa(goal.TargetPercentage) + ")"
+//
+//	if _, err := database.SQLDB.Exec(query); err != nil {
+//		log.Printf("DB ERROR: %v\nQuery: %s\n", err, query)
+//		c.JSON(http.StatusInternalServerError, models.NewErrorResponse("Database error"))
+//		return
+//	}
+//
+//	c.JSON(http.StatusCreated, goal)
+//}
 
-	// INTENTIONAL VULNERABILITY: raw SQL string concatenation. THIS IS SOMETHING YOU HAVE TO FIX!!!
-	query := "INSERT INTO goals (name, target_percentage) VALUES ('" +
-		goal.Name + "', " + strconv.Itoa(goal.TargetPercentage) + ")"
+// Protected and Secure Right
 
-	if _, err := database.SQLDB.Exec(query); err != nil {
-		log.Printf("DB ERROR: %v\nQuery: %s\n", err, query)
-		c.JSON(http.StatusInternalServerError, models.NewErrorResponse("Database error"))
-		return
-	}
-
-	c.JSON(http.StatusCreated, goal)
-}
-
-// fixed
-// POST /api/goals
-func AddGoalSecure(c *gin.Context) {
+func AddGoal(c *gin.Context) {
 	var goal models.Goal
 
 	if err := c.ShouldBindJSON(&goal); err != nil {

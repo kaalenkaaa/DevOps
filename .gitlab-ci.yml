@@ -1,0 +1,181 @@
+stages:
+  - backend
+  - frontend
+  - pages
+
+#Pipeline test
+workflow:
+
+#  Every branch (testing)
+  rules:
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+#    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+# Main Branch
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+    - when: never
+default:
+  interruptible: true
+
+variables:
+  GOCACHE: "$CI_PROJECT_DIR/.cache/go-build"
+  GOMODCACHE: "$CI_PROJECT_DIR/.cache/go-mod"
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.cache/npm"
+
+backend:test:
+  stage: backend
+  image: golang:1.25
+  cache:
+    key: "go-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .cache/go-build/
+      - .cache/go-mod/
+  before_script:
+    - cd backend
+    - go mod download
+  script:
+    - go test ./... -v
+
+backend:lint:
+  stage: backend
+  image: golangci/golangci-lint:latest
+  cache:
+    key: "go-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .cache/go-build/
+      - .cache/go-mod/
+  before_script:
+    - cd backend
+    - go mod download
+  script:
+    - golangci-lint run ./...
+
+backend:security:
+  stage: backend
+  image: golang:1.25
+  cache:
+    key: "go-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .cache/go-build/
+      - .cache/go-mod/
+  before_script:
+    - go install github.com/securego/gosec/v2/cmd/gosec@latest
+    - export PATH="$PATH:$(go env GOPATH)/bin"
+    - cd backend
+    - go mod download
+  script:
+    - gosec ./...
+
+backend:coverage:
+  stage: backend
+  image: golang:1.25
+  cache:
+    key: "go-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .cache/go-build/
+      - .cache/go-mod/
+  before_script:
+    - cd backend
+    - go mod download
+  script:
+    - go test ./... -coverprofile=coverage.out
+    - go tool cover -html=coverage.out -o coverage.html
+    - go tool cover -func=coverage.out | tee coverage.txt
+    - mkdir -p ../backend-pages
+    - cp coverage.html ../backend-pages/index.html
+  artifacts:
+    paths:
+      - backend-pages/
+      - backend/coverage.out
+      - backend/coverage.txt
+    expire_in: 1 week
+  coverage: '/total:\s+\(statements\)\s+([0-9.]+)%/'
+
+frontend:build:
+  stage: frontend
+  image: node:20-bullseye
+  cache:
+    key: "npm-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .cache/npm/
+  before_script:
+    - cd frontend
+    - npm ci --cache ../.cache/npm --prefer-offline
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+    expire_in: 1 week
+
+frontend:test:
+  stage: frontend
+  image: node:20-bullseye
+  cache:
+    key: "npm-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .cache/npm/
+  before_script:
+    - apt-get update && apt-get install -y chromium
+    - export CHROME_BIN=/usr/bin/chromium
+    - cd frontend
+    - npm ci --cache ../.cache/npm --prefer-offline
+  script:
+    - npm run test -- --watch=false --browsers=ChromeHeadlessCI --code-coverage | tee test-output.txt
+    - mkdir -p ../frontend-pages
+    - |
+      TOTAL_LINE=$(grep "TOTAL:" test-output.txt | tail -n 1 || true)
+      cat > ../frontend-pages/index.html <<EOF
+      <!doctype html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Frontend Test Report</title>
+      </head>
+      <body>
+        <h1>Frontend Test Report</h1>
+        <p>${TOTAL_LINE}</p>
+        <p><a href="../backend-coverage/">Backend coverage</a></p>
+      </body>
+      </html>
+      EOF
+  artifacts:
+    paths:
+      - frontend-pages/
+      - frontend/test-output.txt
+      - frontend/coverage/
+    expire_in: 1 week
+
+pages:
+  stage: pages
+  image: alpine:latest
+  needs:
+    - job: backend:coverage
+      artifacts: true
+    - job: frontend:test
+      artifacts: true
+  script:
+    - mkdir -p public/backend-coverage public/frontend-tests
+    - cp -r backend-pages/* public/backend-coverage/
+    - cp -r frontend-pages/* public/frontend-tests/
+    - |
+      cat > public/index.html <<'EOF'
+      <!doctype html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>CI Reports</title>
+      </head>
+      <body>
+        <h1>CI Reports</h1>
+        <ul>
+          <li><a href="./backend-coverage/">Backend coverage</a></li>
+          <li><a href="./frontend-tests/">Frontend test report</a></li>
+        </ul>
+      </body>
+      </html>
+      EOF
+  artifacts:
+    paths:
+      - public

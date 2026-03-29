@@ -1,3 +1,5 @@
+const path = require('path');
+
 module.exports = function (config) {
   config.set({
     basePath: '',
@@ -5,27 +7,28 @@ module.exports = function (config) {
     plugins: [
       require('karma-jasmine'),
       require('karma-chrome-launcher'),
-      require('karma-html-reporter'),
+      require('karma-coverage'),
       require('@angular-devkit/build-angular/plugins/karma')
     ],
     client: {
       clearContext: false
     },
-    reporters: ['progress', 'html'],
-    htmlReporter: {
-      outputFile: 'tests/units.html',
-      pageTitle: 'Unit Tests',
-      subPageTitle: 'Angular Component Tests',
-      groupSuites: true,
-      useCompactStyle: true,
-      useLegacyStyle: true
+    reporters: ['progress', 'coverage'],
+    coverageReporter: {
+      dir: path.join(__dirname, 'coverage'),
+      subdir: '.',
+      reporters: [
+        { type: 'html' },
+        { type: 'text-summary' }
+      ]
     },
     customLaunchers: {
       ChromeHeadlessCI: {
         base: 'ChromeHeadless',
         flags: [
           '--no-sandbox',
-          '--disable-gpu'
+          '--disable-gpu',
+          '--disable-dev-shm-usage'
         ]
       }
     },
