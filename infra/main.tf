@@ -1,4 +1,3 @@
-# Your code here
 terraform {
   required_version = ">= 1.5.0"
 
@@ -7,6 +6,14 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.0"
+    }
   }
 }
 
@@ -14,7 +21,6 @@ provider "aws" {
   region = var.aws_region
 }
 
-# ---------- AMI ----------
 data "aws_ami" "ubuntu" {
   most_recent = true
   owners      = ["099720109477"]
@@ -30,7 +36,22 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-# ---------- VPC ----------
+resource "tls_private_key" "assignment_key" {
+  algorithm = "RSA"
+  rsa_bits  = 4096
+}
+
+resource "aws_key_pair" "assignment_key" {
+  key_name   = var.key_name
+  public_key = tls_private_key.assignment_key.public_key_openssh
+}
+
+resource "local_sensitive_file" "assignment_pem" {
+  filename        = "${path.module}/${var.key_name}.pem"
+  content         = tls_private_key.assignment_key.private_key_pem
+  file_permission = "0400"
+}
+
 resource "aws_vpc" "assignment_vpc" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -41,7 +62,6 @@ resource "aws_vpc" "assignment_vpc" {
   }
 }
 
-# ---------- SUBNET ----------
 resource "aws_subnet" "assignment_subnet" {
   vpc_id                  = aws_vpc.assignment_vpc.id
   cidr_block              = var.subnet_cidr
@@ -53,7 +73,6 @@ resource "aws_subnet" "assignment_subnet" {
   }
 }
 
-# ---------- INTERNET ----------
 resource "aws_internet_gateway" "assignment_igw" {
   vpc_id = aws_vpc.assignment_vpc.id
 
@@ -81,12 +100,13 @@ resource "aws_route_table_association" "assignment_assoc" {
   route_table_id = aws_route_table.assignment_rt.id
 }
 
-# ---------- SECURITY ----------
 resource "aws_security_group" "assignment_sg" {
-  name   = "assignment-web-sg"
-  vpc_id = aws_vpc.assignment_vpc.id
+  name        = "assignment-web-sg"
+  description = "Security group for NSS thermometer EC2"
+  vpc_id      = aws_vpc.assignment_vpc.id
 
   ingress {
+    description = "HTTP"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
@@ -94,6 +114,23 @@ resource "aws_security_group" "assignment_sg" {
   }
 
   ingress {
+    description = "Frontend alt port"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "Backend API"
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "SSH"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
@@ -107,35 +144,22 @@ resource "aws_security_group" "assignment_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    from_port   = 8000
-    to_port     = 8000
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    from_port   = 4200
-    to_port     = 4200
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
   tags = {
     Name = "assignment-sg"
   }
 }
 
-# ---------- EC2 ----------
 resource "aws_instance" "assignment_instance" {
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = var.instance_type
   subnet_id                   = aws_subnet.assignment_subnet.id
   vpc_security_group_ids      = [aws_security_group.assignment_sg.id]
-  key_name                    = var.key_name
+  key_name                    = aws_key_pair.assignment_key.key_name
   associate_public_ip_address = true
 
-  user_data = file("${path.module}/userdata.sh")
+  user_data = templatefile("${path.module}/userdata.sh", {
+    gitlab_private_key = file(pathexpand(var.gitlab_ssh_private_key_path))
+  })
 
   tags = {
     Name = "assignment-instance"
