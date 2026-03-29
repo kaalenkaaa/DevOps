@@ -1,0 +1,23 @@
+output "public_ip" {
+  value = aws_instance.assignment_instance.public_ip
+}
+
+output "public_dns" {
+  value = aws_instance.assignment_instance.public_dns
+}
+
+output "frontend_url_80" {
+  value = "http://${aws_instance.assignment_instance.public_ip}"
+}
+
+output "frontend_url_8080" {
+  value = "http://${aws_instance.assignment_instance.public_ip}:8080"
+}
+
+output "backend_url" {
+  value = "http://${aws_instance.assignment_instance.public_ip}:8000/api/goals"
+}
+
+output "ssh_command" {
+  value = "ssh -i ${path.module}/${var.key_name}.pem ubuntu@${aws_instance.assignment_instance.public_ip}"
+}
