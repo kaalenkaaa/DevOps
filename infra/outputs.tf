@@ -19,7 +19,7 @@ output "backend_url" {
 }
 
 output "ssh_command" {
-  value = "ssh -i ${path.module}/${var.key_name}.pem ubuntu@${aws_instance.assignment_instance.public_ip}"
+  value = "ssh ubuntu@${aws_instance.assignment_instance.public_ip}"
 }
 
 output "frontend_bucket_name" {

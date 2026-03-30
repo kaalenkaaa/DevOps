@@ -36,20 +36,9 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-resource "tls_private_key" "assignment_key" {
-  algorithm = "RSA"
-  rsa_bits  = 4096
-}
-
 resource "aws_key_pair" "assignment_key" {
   key_name   = var.key_name
-  public_key = tls_private_key.assignment_key.public_key_openssh
-}
-
-resource "local_sensitive_file" "assignment_pem" {
-  filename        = "${path.module}/${var.key_name}.pem"
-  content         = tls_private_key.assignment_key.private_key_pem
-  file_permission = "0400"
+  public_key = var.ec2_public_key
 }
 
 resource "aws_vpc" "assignment_vpc" {
@@ -156,10 +145,8 @@ resource "aws_instance" "assignment_instance" {
   vpc_security_group_ids      = [aws_security_group.assignment_sg.id]
   key_name                    = aws_key_pair.assignment_key.key_name
   associate_public_ip_address = true
-
-  user_data = templatefile("${path.module}/userdata.sh", {
-    gitlab_private_key = file(pathexpand(var.gitlab_ssh_private_key_path))
-  })
+  user_data                   = file("${path.module}/userdata.sh")
+  user_data_replace_on_change = true
 
   tags = {
     Name = "assignment-instance"
