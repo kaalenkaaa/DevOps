@@ -232,7 +232,15 @@ infra:apply:
     - cd infra
   script:
     - terraform init
-    - terraform apply -auto-approve -replace=aws_instance.assignment_instance -var="frontend_bucket_name=$FRONTEND_S3_BUCKET"
+      -backend-config="address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/nss-infra"
+      -backend-config="lock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/nss-infra/lock"
+      -backend-config="unlock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/nss-infra/lock"
+      -backend-config="username=gitlab-ci-token"
+      -backend-config="password=${CI_JOB_TOKEN}"
+      -backend-config="lock_method=POST"
+      -backend-config="unlock_method=DELETE"
+      -backend-config="retry_wait_min=5"
+    - terraform apply -auto-approve -var="frontend_bucket_name=$FRONTEND_S3_BUCKET"
     - echo "EC2_HOST=$(terraform output -raw public_ip)" > ec2.env
   artifacts:
     reports:
