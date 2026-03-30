@@ -178,6 +178,7 @@ resource "aws_instance" "assignment_instance" {
     image_tag       = var.image_tag
   })
 
+
   tags = {
     Name = "assignment-instance"
   }
