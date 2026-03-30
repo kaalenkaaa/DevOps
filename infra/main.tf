@@ -27,20 +27,20 @@ provider "aws" {
   region = var.aws_region
 }
 
-data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = ["099720109477"]
-
-  filter {
-    name   = "name"
-    values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = ["hvm"]
-  }
-}
+# data "aws_ami" "ubuntu" {
+#   most_recent = true
+#   owners      = ["099720109477"]
+#
+#   filter {
+#     name   = "name"
+#     values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
+#   }
+#
+#   filter {
+#     name   = "virtualization-type"
+#     values = ["hvm"]
+#   }
+# }
 
 resource "tls_private_key" "assignment_key" {
   algorithm = "RSA"
@@ -165,7 +165,7 @@ resource "aws_security_group" "assignment_sg" {
 }
 
 resource "aws_instance" "assignment_instance" {
-  ami                         = data.aws_ami.ubuntu.id
+  ami                         = "ami-0c02fb55956c7d316"
   instance_type               = var.instance_type
   subnet_id                   = aws_subnet.assignment_subnet.id
   vpc_security_group_ids      = [aws_security_group.assignment_sg.id]
