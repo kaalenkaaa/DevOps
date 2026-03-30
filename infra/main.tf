@@ -177,6 +177,7 @@ resource "aws_s3_bucket" "frontend_bucket" {
 }
 
 
+
 resource "aws_s3_bucket_ownership_controls" "frontend_bucket_ownership" {
   bucket = aws_s3_bucket.frontend_bucket.id
 
