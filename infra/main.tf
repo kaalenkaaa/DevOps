@@ -14,8 +14,14 @@ terraform {
       source  = "hashicorp/local"
       version = "~> 2.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.0"
+    }
   }
 }
+
+
 
 provider "aws" {
   region = var.aws_region
@@ -41,16 +47,25 @@ resource "tls_private_key" "assignment_key" {
   rsa_bits  = 4096
 }
 
+resource "random_id" "suffix" {
+  byte_length = 2
+}
+
 resource "aws_key_pair" "assignment_key" {
-  key_name   = var.key_name
+  key_name   = "${var.key_name}-${random_id.suffix.hex}"
   public_key = tls_private_key.assignment_key.public_key_openssh
 }
 
-resource "local_sensitive_file" "assignment_pem" {
-  filename        = "${path.module}/${var.key_name}.pem"
-  content         = tls_private_key.assignment_key.private_key_pem
-  file_permission = "0400"
-}
+# resource "aws_key_pair" "assignment_key" {
+#   key_name   = var.key_name
+#   public_key = tls_private_key.assignment_key.public_key_openssh
+# }
+
+# resource "local_sensitive_file" "assignment_pem" {
+#   filename        = "${path.module}/${var.key_name}.pem"
+#   content         = tls_private_key.assignment_key.private_key_pem
+#   file_permission = "0400"
+# }
 
 resource "aws_vpc" "assignment_vpc" {
   cidr_block           = var.vpc_cidr
