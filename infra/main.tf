@@ -185,12 +185,20 @@ resource "aws_instance" "assignment_instance" {
 }
 
 resource "aws_s3_bucket" "frontend_bucket" {
-  bucket = var.frontend_bucket_name
+  bucket = "${var.frontend_bucket_name}-${random_id.suffix.hex}"
 
   tags = {
     Name = "assignment-frontend-bucket"
   }
 }
+
+# resource "aws_s3_bucket" "frontend_bucket" {
+#   bucket = var.frontend_bucket_name
+#
+#   tags = {
+#     Name = "assignment-frontend-bucket"
+#   }
+# }
 
 resource "aws_s3_bucket_ownership_controls" "frontend_bucket_ownership" {
   bucket = aws_s3_bucket.frontend_bucket.id

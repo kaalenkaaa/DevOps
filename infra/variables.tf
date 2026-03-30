@@ -39,10 +39,15 @@ variable "gitlab_ssh_private_key_path" {
   default     = "~/.ssh/id_ed25519"
 }
 
+# variable "frontend_bucket_name" {
+#   type        = string
+#   description = "Globally unique S3 bucket name for the frontend static website"
+# }
 variable "frontend_bucket_name" {
-  type        = string
-  description = "Globally unique S3 bucket name for the frontend static website"
+  type    = string
+  default = "assignment-frontend"
 }
+
 
 variable "gitlab_username" {
   type        = string
