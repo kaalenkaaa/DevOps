@@ -265,12 +265,12 @@ backend:deploy:
     - |
       ssh "$EC2_USER@$EC2_HOST" "
         until command -v docker >/dev/null 2>&1; do
-          echo 'Waiting for Docker to be installed...'
+          echo 'Waiting for Docker...'
           sleep 10
         done
 
-        echo '$CI_REGISTRY_PASSWORD' | sudo docker login '$CI_REGISTRY' -u '$CI_REGISTRY_USER' --password-stdin &&
-        sudo docker pull '$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_TAG' &&
+        echo \"$CI_REGISTRY_PASSWORD\" | sudo docker login \"$CI_REGISTRY\" -u \"$CI_REGISTRY_USER\" --password-stdin &&
+        sudo docker pull \"$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_TAG\" &&
         sudo docker stop backend-app || true &&
         sudo docker rm backend-app || true &&
         sudo docker run -d \
@@ -282,7 +282,7 @@ backend:deploy:
           -e DB_CONNECTION='sqlserver://sa:YourStrong!Passw0rd@mssql-db:1433?database=master' \
           -e SERVER_PORT='8000' \
           -e GIN_MODE='release' \
-          '$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_TAG'
+          \"$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_TAG\"
       "
 
 frontend:deploy:s3:
