@@ -232,7 +232,7 @@ infra:apply:
     - cd infra
   script:
     - terraform init
-    - terraform apply -auto-approve -var="frontend_bucket_name=$FRONTEND_S3_BUCKET"
+    - terraform apply -auto-approve -replace=aws_instance.assignment_instance -var="frontend_bucket_name=$FRONTEND_S3_BUCKET"
     - echo "EC2_HOST=$(terraform output -raw public_ip)" > ec2.env
   artifacts:
     reports:
@@ -256,11 +256,11 @@ backend:deploy:
   script:
     - |
       ssh "$EC2_USER@$EC2_HOST" "
-        echo '$CI_REGISTRY_PASSWORD' | docker login '$CI_REGISTRY' -u '$CI_REGISTRY_USER' --password-stdin &&
-        docker pull '$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_TAG' &&
-        docker stop backend-app || true &&
-        docker rm backend-app || true &&
-        docker run -d \
+        echo '$CI_REGISTRY_PASSWORD' | sudo docker login '$CI_REGISTRY' -u '$CI_REGISTRY_USER' --password-stdin &&
+        sudo docker pull '$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_TAG' &&
+        sudo docker stop backend-app || true &&
+        sudo docker rm backend-app || true &&
+        sudo docker run -d \
           --name backend-app \
           --network nss-network \
           --restart always \
