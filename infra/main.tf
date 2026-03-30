@@ -158,7 +158,9 @@ resource "aws_instance" "assignment_instance" {
   associate_public_ip_address = true
 
   user_data = templatefile("${path.module}/userdata.sh", {
-    gitlab_private_key = file(pathexpand(var.gitlab_ssh_private_key_path))
+    gitlab_username = var.gitlab_username
+    gitlab_token    = var.gitlab_token
+    image_tag       = var.image_tag
   })
 
   tags = {

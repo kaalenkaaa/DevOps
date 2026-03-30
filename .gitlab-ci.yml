@@ -169,8 +169,28 @@ backend:docker:
     # build
     - docker build -t "$CI_REGISTRY_IMAGE/backend:$IMAGE_TAG" ./backend
 
-    # push
+    # tag as latest
+    - docker tag "$CI_REGISTRY_IMAGE/backend:$IMAGE_TAG" "$CI_REGISTRY_IMAGE/backend:latest"
+
+    # push both
     - docker push "$CI_REGISTRY_IMAGE/backend:$IMAGE_TAG"
+    - docker push "$CI_REGISTRY_IMAGE/backend:latest"
+
+
+terraform:deploy:
+  stage: deploy
+  image: hashicorp/terraform:latest
+  needs:
+    - backend:docker
+  variables:
+    TF_VAR_image_tag: "latest"
+
+  before_script:
+    - cd infra
+    - terraform init
+
+  script:
+    - terraform apply -auto-approve
 
 pages:
   stage: pages

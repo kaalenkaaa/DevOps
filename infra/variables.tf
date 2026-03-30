@@ -43,3 +43,20 @@ variable "frontend_bucket_name" {
   type        = string
   description = "Globally unique S3 bucket name for the frontend static website"
 }
+
+variable "gitlab_username" {
+  type        = string
+  description = "GitLab username or deploy token username"
+}
+
+variable "gitlab_token" {
+  type        = string
+  description = "GitLab Personal Access Token or Deploy Token"
+  sensitive   = true
+}
+
+variable "image_tag" {
+  type        = string
+  description = "Docker image tag (commit SHA or latest)"
+  default     = "latest"
+}
