@@ -33,6 +33,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environmets.ts",
+                  "with": "src/environments/environmets.prod.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",

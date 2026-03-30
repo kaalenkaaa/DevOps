@@ -1,6 +1,6 @@
 variable "aws_region" {
   type    = string
-  default = "us-west-2"
+  default = "us-east-1"
 }
 
 variable "vpc_cidr" {
@@ -15,7 +15,7 @@ variable "subnet_cidr" {
 
 variable "az" {
   type    = string
-  default = "us-west-2a"
+  default = "us-east-1a"
 }
 
 variable "instance_type" {
@@ -37,4 +37,9 @@ variable "gitlab_ssh_private_key_path" {
   type        = string
   description = "Path to the local SSH private key that can clone the GitLab repo"
   default     = "~/.ssh/id_ed25519"
+}
+
+variable "frontend_bucket_name" {
+  type        = string
+  description = "Globally unique S3 bucket name for the frontend static website"
 }
