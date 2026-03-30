@@ -231,8 +231,8 @@ pages:
 frontend:deploy:s3:
   stage: deploy
   image: node:20-bullseye
-  rules:
-    - if: $CI_COMMIT_TAG
+#  rules:
+#    - if: $CI_COMMIT_TAG
   cache:
     key: "npm-${CI_COMMIT_REF_SLUG}"
     paths:
@@ -248,3 +248,28 @@ frontend:deploy:s3:
     - aws s3 sync dist/frontend-angular/browser "s3://$FRONTEND_S3_BUCKET" --delete
   environment:
     name: production
+
+#    frontend:deploy:s3:
+#      stage: deploy
+#      image: node:20-bullseye
+#      rules:
+#
+#    if: '$CI_COMMIT_TAG'
+#    needs:
+#    job: infra:apply
+#      artifacts: true
+#    cache:
+#      key: "npm-${CI_COMMIT_REF_SLUG}"
+#      paths:
+#    .cache/npm/
+#    before_script:
+#    apt-get update && apt-get install -y python3 python3-pip unzip curl
+#    pip3 install awscli
+#    cd frontend
+#    npm ci --cache ../.cache/npm --prefer-offline
+#    sed -i "s|API_URL|http://$ec2_host:8000/api%7Cg" src/environments/environments.prod.ts
+#    script:
+#    npm run build
+#    aws s3 sync dist/frontend-angular/browser "s3://$FRONTEND_S3_BUCKET" --delete
+#    environment:
+#      name: production
