@@ -196,7 +196,7 @@ frontend:deploy:s3:
     - pip3 install awscli
     - cd frontend
     - npm ci --cache ../.cache/npm --prefer-offline
-    - sed -i "s|__API_URL__|$PROD_API_URL|g" src/environments/environmets.prod.ts
+    - sed -i "s|__API_URL__|$PROD_API_URL|g" src/environments/environments.prod.ts
   script:
     - npm run build
     - aws s3 sync dist/frontend-angular/browser "s3://$FRONTEND_S3_BUCKET" --delete
