@@ -51,14 +51,25 @@ resource "aws_vpc" "assignment_vpc" {
   }
 }
 
-resource "aws_subnet" "assignment_subnet" {
+resource "aws_subnet" "assignment_subnet_a" {
   vpc_id                  = aws_vpc.assignment_vpc.id
-  cidr_block              = var.subnet_cidr
-  availability_zone       = var.az
+  cidr_block              = var.subnet_cidr1
+  availability_zone       = var.az1
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "assignment-public-subnet"
+    Name = "assignment-public-subnet1"
+  }
+}
+
+resource "aws_subnet" "assignment_subnet_b" {
+  vpc_id                  = aws_vpc.assignment_vpc.id
+  cidr_block              = var.subnet_cidr2
+  availability_zone       = var.az2
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "assignment-public-subnet2"
   }
 }
 
@@ -85,8 +96,34 @@ resource "aws_route" "assignment_default" {
 }
 
 resource "aws_route_table_association" "assignment_assoc" {
-  subnet_id      = aws_subnet.assignment_subnet.id
+  for_each = {
+    subnet_a = aws_subnet.assignment_subnet_a.id
+    subnet_b = aws_subnet.assignment_subnet_b.id
+  }
+
+  subnet_id      = each.value
   route_table_id = aws_route_table.assignment_rt.id
+}
+
+
+# ✅ ADDED → ALB security group (public access)
+resource "aws_security_group" "alb_sg" {
+  name   = "alb-sg"
+  vpc_id = aws_vpc.assignment_vpc.id
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 }
 
 resource "aws_security_group" "assignment_sg" {
@@ -115,7 +152,8 @@ resource "aws_security_group" "assignment_sg" {
     from_port   = 8000
     to_port     = 8000
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    # cidr_blocks = ["0.0.0.0/0"]
+    security_groups = [aws_security_group.alb_sg.id]
   }
 
   ingress {
@@ -138,19 +176,93 @@ resource "aws_security_group" "assignment_sg" {
   }
 }
 
-resource "aws_instance" "assignment_instance" {
-  ami                         = data.aws_ami.ubuntu.id
-  instance_type               = var.instance_type
-  subnet_id                   = aws_subnet.assignment_subnet.id
-  vpc_security_group_ids      = [aws_security_group.assignment_sg.id]
-  key_name                    = aws_key_pair.assignment_key.key_name
-  associate_public_ip_address = true
-  user_data                   = file("${path.module}/userdata.sh")
-  user_data_replace_on_change = true
+# resource "aws_instance" "assignment_instance" {
+#   ami                         = data.aws_ami.ubuntu.id
+#   instance_type               = var.instance_type
+#   subnet_id                   = aws_subnet.assignment_subnet.id
+#   vpc_security_group_ids      = [aws_security_group.assignment_sg.id]
+#   key_name                    = aws_key_pair.assignment_key.key_name
+#   associate_public_ip_address = true
+#   user_data                   = file("${path.module}/userdata.sh")
+#   user_data_replace_on_change = true
+#
+#   tags = {
+#     Name = "assignment-instance"
+#   }
+# }
 
-  tags = {
-    Name = "assignment-instance"
+resource "aws_launch_template" "backend" {
+  name_prefix   = "backend-template"
+  image_id      = data.aws_ami.ubuntu.id
+  instance_type = var.instance_type
+
+  key_name = aws_key_pair.assignment_key.key_name
+
+  user_data = base64encode(file("${path.module}/userdata.sh"))
+
+  network_interfaces {
+    associate_public_ip_address = true
+    security_groups             = [aws_security_group.assignment_sg.id]
   }
+}
+
+resource "aws_lb_target_group" "backend" {
+  name     = "backend-tg"
+  port     = 8000
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.assignment_vpc.id
+
+  health_check {
+    path                = "/api/goals"
+    interval            = 30
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
+  }
+}
+
+resource "aws_lb" "backend" {
+  name               = "backend-alb"
+  load_balancer_type = "application"
+  subnets            = [aws_subnet.assignment_subnet_a.id, aws_subnet.assignment_subnet_b.id]
+  security_groups    = [aws_security_group.alb_sg.id]
+}
+
+resource "aws_lb_listener" "http" {
+  load_balancer_arn = aws_lb.backend.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.backend.arn
+  }
+}
+
+resource "aws_autoscaling_group" "backend" {
+  desired_capacity = 2
+  min_size         = 2
+  max_size         = 4
+
+  vpc_zone_identifier = [
+    aws_subnet.assignment_subnet_a.id,
+    aws_subnet.assignment_subnet_b.id
+  ]
+  launch_template {
+    id      = aws_launch_template.backend.id
+    version = "$Latest"
+  }
+
+  target_group_arns = [aws_lb_target_group.backend.arn]
+
+  health_check_type = "ELB"
+}
+
+resource "aws_autoscaling_policy" "cpu_scale_up" {
+  name                   = "scale-up"
+  scaling_adjustment     = 1
+  adjustment_type        = "ChangeInCapacity"
+  autoscaling_group_name = aws_autoscaling_group.backend.name
 }
 
 resource "aws_s3_bucket" "frontend_bucket" {
