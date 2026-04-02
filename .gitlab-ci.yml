@@ -265,9 +265,13 @@ backend:deploy:
   script:
     - |
       ssh "$EC2_USER@$EC2_HOST" "
-        until command -v docker >/dev/null 2>&1; do
-          echo 'Waiting for Docker...'
-          sleep 10
+      for i in {1..30}; do
+        if sudo docker info >/dev/null 2>&1; then
+          echo "Docker is ready"
+          break
+        fi
+          echo "Waiting for docker"
+          sleep 5
         done
 
         echo \"$CI_REGISTRY_PASSWORD\" | sudo docker login \"$CI_REGISTRY\" -u \"$CI_REGISTRY_USER\" --password-stdin &&
