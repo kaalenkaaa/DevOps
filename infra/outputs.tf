@@ -19,5 +19,13 @@ output "backend_url" {
 }
 
 output "ssh_command" {
-  value = "ssh -i ${path.module}/${var.key_name}.pem ubuntu@${aws_instance.assignment_instance.public_ip}"
+  value = "ssh ubuntu@${aws_instance.assignment_instance.public_ip}"
+}
+
+output "frontend_bucket_name" {
+  value = aws_s3_bucket.frontend_bucket.bucket
+}
+
+output "frontend_website_url" {
+  value = "http://${aws_s3_bucket.frontend_bucket.bucket}.s3-website-${var.aws_region}.amazonaws.com"
 }

@@ -36,20 +36,9 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-resource "tls_private_key" "assignment_key" {
-  algorithm = "RSA"
-  rsa_bits  = 4096
-}
-
 resource "aws_key_pair" "assignment_key" {
   key_name   = var.key_name
-  public_key = tls_private_key.assignment_key.public_key_openssh
-}
-
-resource "local_sensitive_file" "assignment_pem" {
-  filename        = "${path.module}/${var.key_name}.pem"
-  content         = tls_private_key.assignment_key.private_key_pem
-  file_permission = "0400"
+  public_key = var.ec2_public_key
 }
 
 resource "aws_vpc" "assignment_vpc" {
@@ -156,12 +145,68 @@ resource "aws_instance" "assignment_instance" {
   vpc_security_group_ids      = [aws_security_group.assignment_sg.id]
   key_name                    = aws_key_pair.assignment_key.key_name
   associate_public_ip_address = true
-
-  user_data = templatefile("${path.module}/userdata.sh", {
-    gitlab_private_key = file(pathexpand(var.gitlab_ssh_private_key_path))
-  })
+  user_data                   = file("${path.module}/userdata.sh")
+  user_data_replace_on_change = true
 
   tags = {
     Name = "assignment-instance"
   }
+}
+
+resource "aws_s3_bucket" "frontend_bucket" {
+  bucket = var.frontend_bucket_name
+
+  tags = {
+    Name = "assignment-frontend-bucket"
+  }
+}
+
+resource "aws_s3_bucket_ownership_controls" "frontend_bucket_ownership" {
+  bucket = aws_s3_bucket.frontend_bucket.id
+
+  rule {
+    object_ownership = "BucketOwnerPreferred"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "frontend_bucket_public_access" {
+  bucket = aws_s3_bucket.frontend_bucket.id
+
+  block_public_acls       = false
+  block_public_policy     = false
+  ignore_public_acls      = false
+  restrict_public_buckets = false
+}
+
+resource "aws_s3_bucket_website_configuration" "frontend_bucket_website" {
+  bucket = aws_s3_bucket.frontend_bucket.id
+
+  index_document {
+    suffix = "index.html"
+  }
+
+  error_document {
+    key = "index.html"
+  }
+}
+
+resource "aws_s3_bucket_policy" "frontend_bucket_policy" {
+  bucket = aws_s3_bucket.frontend_bucket.id
+
+  depends_on = [
+    aws_s3_bucket_public_access_block.frontend_bucket_public_access
+  ]
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "PublicReadGetObject"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.frontend_bucket.arn}/*"
+      }
+    ]
+  })
 }
