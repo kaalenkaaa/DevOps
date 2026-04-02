@@ -29,3 +29,15 @@ output "frontend_bucket_name" {
 output "frontend_website_url" {
   value = "http://${aws_s3_bucket.frontend_bucket.bucket}.s3-website-${var.aws_region}.amazonaws.com"
 }
+
+output "backend_url" {
+  value = "http://${aws_lb.backend.dns_name}/api/goals"
+}
+
+output "alb_dns" {
+  value = aws_lb.backend.dns_name
+}
+
+output "deploy_public_ip" {
+  value = aws_instance.deploy.public_ip
+}

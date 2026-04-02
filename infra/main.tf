@@ -62,6 +62,21 @@ resource "aws_subnet" "assignment_subnet_a" {
   }
 }
 
+resource "aws_instance" "deploy" {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = var.instance_type
+  subnet_id     = aws_subnet.assignment_subnet_a.id
+
+  key_name               = aws_key_pair.assignment_key.key_name
+  vpc_security_group_ids = [aws_security_group.assignment_sg.id]
+
+  user_data = file("${path.module}/userdata.sh")
+
+  tags = {
+    Name = "deploy-instance"
+  }
+}
+
 resource "aws_subnet" "assignment_subnet_b" {
   vpc_id                  = aws_vpc.assignment_vpc.id
   cidr_block              = var.subnet_cidr2
@@ -219,6 +234,12 @@ resource "aws_lb_target_group" "backend" {
     healthy_threshold   = 2
     unhealthy_threshold = 2
   }
+}
+
+resource "aws_lb_target_group_attachment" "deploy_instance" {
+  target_group_arn = aws_lb_target_group.backend.arn
+  target_id        = aws_instance.deploy.id
+  port             = 8000
 }
 
 resource "aws_lb" "backend" {
