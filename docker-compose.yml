@@ -3,7 +3,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: mssql-db
     environment:
-      SA_PASSWORD: "YourStrong!Passw0rd"
+      SA_PASSWORD: "DevOps@Pass!"
       ACCEPT_EULA: "Y"
     ports:
       - "1433:1433"
@@ -18,7 +18,7 @@ services:
       - db
     environment:
       DB_TYPE: mssql
-      DB_CONNECTION: "sqlserver://sa:YourStrong!Passw0rd@db:1433?database=master"
+      DB_CONNECTION: "sqlserver://sa:DevOps@Pass!@db:1433?database=master"
       SERVER_PORT: 8000
       GIN_MODE: release
     ports:

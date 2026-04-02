@@ -279,7 +279,7 @@ backend:deploy:
           --restart always \
           -p 8000:8000 \
           -e DB_TYPE='mssql' \
-          -e DB_CONNECTION='sqlserver://sa:YourStrong!Passw0rd@mssql-db:1433?database=master' \
+          -e DB_CONNECTION='sqlserver://sa:DevOps@Pass!@mssql-db:1433?database=master' \
           -e SERVER_PORT='8000' \
           -e GIN_MODE='release' \
           \"$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_TAG\"

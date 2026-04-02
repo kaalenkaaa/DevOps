@@ -33,7 +33,7 @@ docker rm -f mssql-db || true
 docker run -d \
   --name mssql-db \
   --network nss-network \
-  -e SA_PASSWORD='YourStrong!Passw0rd' \
+  -e SA_PASSWORD='DevOps@Pass!' \
   -e ACCEPT_EULA='Y' \
   -p 1433:1433 \
   -v mssql_data:/var/opt/mssql \
