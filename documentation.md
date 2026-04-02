@@ -122,46 +122,100 @@ It helps detect errors and security issues early and provides continuous feedbac
 Using artifacts and reports improves transparency, while optimisation techniques increase pipeline efficiency.
 
 
+# 6. AWS Infrastructure (Terraform)
+
+## Implementation
+
+A basic cloud infrastructure was created in Amazon Web Services (AWS) using Terraform.  
+All configuration files were placed in the provided `infra` folder as required.
+
+The following components were implemented:
+
+- A **(VPC)** was created to isolate the application network.
+- A **public subnet** was defined and connected to the VPC to host resources.
+- An **Internet Gateway** was configured and linked to the VPC to enable external connectivity.
+- A **route table** was created and associated with the subnet to allow internet access.
+- A **security group** was configured to allow required inbound traffic (e.g., SSH, HTTP, backend port).
+- An **EC2 instance** was created inside the subnet to run the application.
+
+Terraform commands used:
+
+- `terraform init` → initialize providers
+- `terraform plan` → preview infrastructure changes
+- `terraform apply` → create infrastructure
+
+
+
+## Justification
+
+The application was manually deployed and tested on the EC2 instance to verify that it runs correctly within the AWS environment.
+
+At this stage, the infrastructure is not yet highly available or scalable, which aligns with the assignment requirements.  
+Scalability and automation of deployment will be addressed in later steps (Continuous Deployment).
+![img.png](diagrams/step6.png)
+
+# 7. Continuous Deployment (Automated Deployment)
+
+## Implementation
+
+The deployment process was fully automated using GitLab CI/CD.  
+The pipeline is triggered when a new tag is pushed to the `main` branch.
+
+The deployment process consists of the following steps:
+
+### 1. Build Docker Images
+
+- Docker images for the backend and seed application are built using GitLab CI.
+- Images are tagged using the Git tag (`$CI_COMMIT_TAG`) to ensure versioning.
+- Multi-stage Docker builds are used to optimise image size.
+
+### 2. Push to GitLab Container Registry
+
+- The built images are pushed to the private GitLab Container Registry.
+- Authentication is handled using predefined CI variables:
+    - `CI_REGISTRY`
+    - `CI_REGISTRY_USER`
+    - `CI_REGISTRY_PASSWORD`
+
+### 3. Deploy Backend to AWS
+
+- The backend is deployed to the AWS EC2 instance using SSH.
+- The pipeline connects securely using an SSH private key stored as a GitLab CI variable.
+- The deployment process includes:
+    - Pulling the latest Docker image from the registry
+    - Stopping the previous container
+    - Running a new container with the updated image
+// not sure
+To avoid SSH host verification issues, the server’s public key is added automatically:
+
+```bash
+echo "$SSH_KNOWN_HOST" >> ~/.ssh/known_hosts
+```
+![step7.png](diagrams/step7.png)
 
 
 
 
-# 1. Setting up the Git process
-
-## Set up the environment
-
-1. At the beginning we needed to clone the repo using wsl
-
-## Rules of interaction with git repository
-
-1. After using personal branches at first we decided that we must stick to using the feature branches
-2. For every given task we decided to create the depending issues
-3. When merging into main using a merge request we have to specify the issues which got done on the specific feature
-   branch
-
-# 2. Studying the applications and getting them running locally
-
-1. We needed to open the project in one of the IDE and install all the dependencies that are required
-2. Figuring out the workflow and functionality of the given project
-3. Running and testing the given project
-4. Finding and fixing the SQL injection
-
-# 3. Seed script
-
-1. We had to figure out the data we was working with (goals.mmd, goals.mmv) and understand the relation between them
-2. Figuring out how to convert the given data into json format
-3. Making sure that script is dynamic, contains proper error handling and uses environmental variables
-
-# 4. Containerising the applications
-
-1. Creating the Dockerfile's and .dockerignore's for frontend, backend/database, and seed script
-2. Creating the docker-compose.yml and setting up the services
-3. Configuring docker to run the seed script
-
-# 5. Continuous Integration
-
-1. Creating the .gitlab-ci.yml file
-2. Setting up the stages, rules, and workflow
-3. Making micro adjustments so the pipeline succeeds 
 
 
+
+
+
+
+
+
+
+
+
+This infrastructure was designed to:
+
+- Provide a **minimal but functional cloud environment** for the application
+- Ensure **network isolation and control** via VPC and subnet configuration
+- Enable **external access** through an Internet Gateway and routing
+- Allow **secure communication** using security groups
+
+Terraform was used because:
+
+- It enables **Infrastructure as Code (IaC)**, making the setup reproducible
+- It ensures **consistency across deployments**
+- It integrates well with CI/CD pipelines (used later in the assignment)
