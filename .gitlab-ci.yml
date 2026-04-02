@@ -304,7 +304,20 @@ seed:deploy:
   script:
     - cd seed-application
     - chmod +x add_data.sh
-    - API_URL="http://$ALB_HOST/api/goals" ./add_data.sh goals.mmd goals.mmv
+
+    - |
+      for i in {1..20}; do
+        if curl -s "http://$ALB_HOST/api/goals" >/dev/null; then
+          echo "Backend ready"
+          break
+        fi
+        echo "Waiting for backend..."
+        sleep 5
+      done
+
+    - |
+      set -e
+      API_URL="http://$ALB_HOST/api/goals" ./add_data.sh goals.mmd goals.mmv
 
 frontend:deploy:s3:
   stage: deploy
