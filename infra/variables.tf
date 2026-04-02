@@ -10,7 +10,7 @@ variable "vpc_cidr" {
 
 variable "subnet_cidr1" {
   type    = string
-  default = "10.0.1.0/24"
+  default = "10.0.3.0/24"
 }
 
 variable "subnet_cidr2" {

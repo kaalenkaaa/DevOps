@@ -106,7 +106,7 @@ resource "aws_route_table_association" "assignment_assoc" {
 }
 
 
-# ✅ ADDED → ALB security group (public access)
+
 resource "aws_security_group" "alb_sg" {
   name   = "alb-sg"
   vpc_id = aws_vpc.assignment_vpc.id
