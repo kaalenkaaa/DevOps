@@ -17,8 +17,8 @@ if [ ! -f "$MMD_FILE" ] || [ ! -f "$MMV_FILE" ]; then
   exit 1
 fi
 
-MAX_RETRIES=${MAX_RETRIES:-5}
-RETRY_DELAY=${RETRY_DELAY:-3}
+MAX_RETRIES=${MAX_RETRIES:-10}
+RETRY_DELAY=${RETRY_DELAY:-5}
 
 echo "Waiting for backend at $API_URL..."
 
