@@ -194,28 +194,53 @@ echo "$SSH_KNOWN_HOST" >> ~/.ssh/known_hosts
 ![step7.png](diagrams/step7.png)
 
 
+# 8. Highly Available Backend (Scalability & Fault Tolerance)
 
+## Implementation
 
+The infrastructure was extended using Terraform to support **high availability and scalability**.
 
+- **Multiple Availability Zones**  
+  Two subnets were created in different zones (`us-east-1a`, `us-east-1b`) to distribute instances.
 
+- **Application Load Balancer (ALB)**  
+  Handles incoming traffic on port 80 and forwards it to backend instances via a target group.  
+  Health checks are configured on `/api/goals`.
 
+- **Auto Scaling Group (ASG)**  
+  Automatically manages backend instances:
+    - Min: 2
+    - Max: 4  
+      Instances are spread across both zones.
 
+- **Launch Template**  
+  Defines instance configuration, including Docker setup and pulling images from the GitLab registry.
 
+- **Security Groups**
+    - ALB: allows HTTP from internet
+    - Backend: allows traffic only from ALB + SSH from specific IP
 
+- **Frontend Update**  
+  The frontend now connects to the ALB DNS instead of a single instance.
 
+---
 
+## Justification
 
+This setup meets the assignment requirements:
 
+- **High Availability**  
+  Multiple zones + health checks ensure the system remains operational during failures.
 
-This infrastructure was designed to:
+- **Scalability**  
+  ASG automatically increases or decreases instances based on load.
 
-- Provide a **minimal but functional cloud environment** for the application
-- Ensure **network isolation and control** via VPC and subnet configuration
-- Enable **external access** through an Internet Gateway and routing
-- Allow **secure communication** using security groups
+- **Fault Tolerance**  
+  Failed instances are replaced, and traffic is redirected automatically.
 
-Terraform was used because:
+- **DevOps Alignment**  
+  Infrastructure is reproducible (Terraform) and integrated with CI/CD.
 
-- It enables **Infrastructure as Code (IaC)**, making the setup reproducible
-- It ensures **consistency across deployments**
-- It integrates well with CI/CD pipelines (used later in the assignment)
+---
+
+![img.png](diagrams/step8.png)

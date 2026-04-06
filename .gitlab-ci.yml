@@ -241,7 +241,8 @@ infra:apply:
       -backend-config="unlock_method=DELETE"
       -backend-config="retry_wait_min=5"
     - terraform apply -auto-approve -var="frontend_bucket_name=$FRONTEND_S3_BUCKET"
-    - echo "EC2_HOST=$(terraform output -raw public_ip)" > ec2.env
+    - echo "EC2_HOST=$(terraform output -raw deploy_public_ip)" > ec2.env
+    - echo "ALB_HOST=$(terraform output -raw alb_dns)" >> ec2.env
   artifacts:
     reports:
       dotenv: infra/ec2.env
@@ -264,9 +265,13 @@ backend:deploy:
   script:
     - |
       ssh "$EC2_USER@$EC2_HOST" "
-        until command -v docker >/dev/null 2>&1; do
-          echo 'Waiting for Docker...'
-          sleep 10
+      for i in {1..30}; do
+        if sudo docker info >/dev/null 2>&1; then
+          echo "Docker is ready"
+          break
+        fi
+          echo "Waiting for docker"
+          sleep 5
         done
 
         echo \"$CI_REGISTRY_PASSWORD\" | sudo docker login \"$CI_REGISTRY\" -u \"$CI_REGISTRY_USER\" --password-stdin &&
@@ -299,7 +304,20 @@ seed:deploy:
   script:
     - cd seed-application
     - chmod +x add_data.sh
-    - API_URL="http://$EC2_HOST:8000/api/goals" ./add_data.sh goals.mmd goals.mmv
+
+    - |
+      for i in {1..20}; do
+        if curl -s "http://$ALB_HOST/api/goals" >/dev/null; then
+          echo "Backend ready"
+          break
+        fi
+        echo "Waiting for backend..."
+        sleep 5
+      done
+
+    - |
+      set -e
+      API_URL="http://$ALB_HOST/api/goals" ./add_data.sh goals.mmd goals.mmv
 
 frontend:deploy:s3:
   stage: deploy
@@ -318,7 +336,7 @@ frontend:deploy:s3:
     - pip3 install awscli
     - cd frontend
     - npm ci --cache ../.cache/npm --prefer-offline
-    - sed -i "s|__API_URL__|http://$EC2_HOST:8000/api|g" src/environments/environments.prod.ts
+    - sed -i "s|__API_URL__|http://$ALB_HOST/api|g" src/environments/environments.prod.ts
   script:
     - npm run build
     - aws s3 sync dist/frontend-angular/browser "s3://$FRONTEND_S3_BUCKET" --delete
