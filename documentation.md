@@ -243,4 +243,4 @@ This setup meets the assignment requirements:
 
 ---
 
-## Diagram
+![img.png](diagrams/step8.png)
