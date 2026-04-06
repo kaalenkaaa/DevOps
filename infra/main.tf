@@ -191,21 +191,6 @@ resource "aws_security_group" "assignment_sg" {
   }
 }
 
-# resource "aws_instance" "assignment_instance" {
-#   ami                         = data.aws_ami.ubuntu.id
-#   instance_type               = var.instance_type
-#   subnet_id                   = aws_subnet.assignment_subnet.id
-#   vpc_security_group_ids      = [aws_security_group.assignment_sg.id]
-#   key_name                    = aws_key_pair.assignment_key.key_name
-#   associate_public_ip_address = true
-#   user_data                   = file("${path.module}/userdata.sh")
-#   user_data_replace_on_change = true
-#
-#   tags = {
-#     Name = "assignment-instance"
-#   }
-# }
-
 resource "aws_launch_template" "backend" {
   name_prefix   = "backend-template"
   image_id      = data.aws_ami.ubuntu.id
