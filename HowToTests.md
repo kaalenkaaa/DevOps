@@ -18,7 +18,7 @@
 ## Frontend
 
 - In AWS you need to go S3/you will see something like ```nss-frontend-yourname-2026```
-- When you click on it you will see the  working application something like this 
+- When you click on it you will see the working application which contains 10 goals
 ![img.png](diagrams/frontendExample.png)
 
 ## Backend
@@ -26,6 +26,6 @@
 - You need to go to load balancer with the name ```backend-alb```
 - Copy the DNS name and paste it in internet and add /goals/api
 - Example: ```backend-alb-218560541.us-east-1.elb.amazonaws.com/api/goals```
-- You should see the same items as in frontend
+- You should see the same goals as in frontend
 ![img_1.png](diagrams/backendExample.png)
 - If you want you can also check that the auto scaling group is working appropriately (removing unhealthy instances and initializing new once) 
